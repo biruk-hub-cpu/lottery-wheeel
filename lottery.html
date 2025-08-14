@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Time Lottery Wheel</title>
+  <style>
+    body {
+      background: #111;
+      color: white;
+      text-align: center;
+      font-family: Arial, sans-serif;
+    }
+    canvas {
+      background: #222;
+      border-radius: 50%;
+      margin-top: 20px;
+    }
+    button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 18px;
+      background: orange;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1>Time Lottery Wheel</h1>
+  <canvas id="wheelCanvas" width="500" height="500"></canvas>
+  <br>
+  <button onclick="spinWheel()">🎯 Spin</button>
+  <h2 id="result"></h2>
+
+  <script>
+    const options = ["10 PM", "10 PM", "10 PM", "2 AM", "3:30 AM", "5 AM"];
+    const colors = ["#f44336","#4CAF50","#2196F3","#ff9800","#9c27b0","#00bcd4"];
+    let startAngle = 0;
+    let spinTimeout = null;
+    let arc = Math.PI / (options.length / 2);
+    let spinAngleStart = 0;
+    let spinTime = 0;
+    let spinTimeTotal = 0;
+
+    const ctx = document.getElementById("wheelCanvas").getContext("2d");
+
+    function drawWheel() {
+      const outsideRadius = 200;
+      const textRadius = 160;
+      const insideRadius = 50;
+
+      ctx.clearRect(0,0,500,500);
+      ctx.strokeStyle = "black";
+      ctx.lineWidth = 2;
+      ctx.font = '16px Arial';
+
+      for(let i = 0; i < options.length; i++) {
+        let angle = startAngle + i * arc;
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.beginPath();
+        ctx.arc(250, 250, outsideRadius, angle, angle + arc, false);
+        ctx.arc(250, 250, insideRadius, angle + arc, angle, true);
+        ctx.fill();
+        ctx.save();
+        ctx.fillStyle = "white";
+        ctx.translate(250 + Math.cos(angle + arc / 2) * textRadius,
+                      250 + Math.sin(angle + arc / 2) * textRadius);
+        ctx.rotate(angle + arc / 2);
+        ctx.fillText(options[i], -ctx.measureText(options[i]).width / 2, 0);
+        ctx.restore();
+      }
+
+      // Arrow
+      ctx.fillStyle = "gold";
+      ctx.beginPath();
+      ctx.moveTo(250 - 4, 250 - (outsideRadius + 20));
+      ctx.lineTo(250 + 4, 250 - (outsideRadius + 20));
+      ctx.lineTo(250 + 4, 250 - (outsideRadius - 20));
+      ctx.lineTo(250 + 9, 250 - (outsideRadius - 20));
+      ctx.lineTo(250 + 0, 250 - (outsideRadius - 40));
+      ctx.lineTo(250 - 9, 250 - (outsideRadius - 20));
+      ctx.lineTo(250 - 4, 250 - (outsideRadius - 20));
+      ctx.lineTo(250 - 4, 250 - (outsideRadius + 20));
+      ctx.fill();
+    }
+
+    function rotateWheel() {
+      spinTime += 30;
+      if(spinTime >= spinTimeTotal) {
+        stopRotateWheel();
+        return;
+      }
+      const spinAngle = spinAngleStart - easeOut(spinTime, 0, spinAngleStart, spinTimeTotal);
+      startAngle += (spinAngle * Math.PI / 180);
+      drawWheel();
+      spinTimeout = setTimeout(rotateWheel, 30);
+    }
+
+    function stopRotateWheel() {
+      clearTimeout(spinTimeout);
+      const degrees = startAngle * 180 / Math.PI + 90;
+      const arcd = arc * 180 / Math.PI;
+      const index = Math.floor((360 - (degrees % 360)) / arcd);
+      ctx.save();
+      ctx.font = 'bold 30px Arial';
+      const text = options[index];
+      document.getElementById("result").innerHTML = "🎉 Result: " + text;
+      ctx.restore();
+    }
+
+    function easeOut(t, b, c, d) {
+      const ts = (t/=d)*t;
+      const tc = ts*t;
+      return b + c*(tc + -3*ts + 3*t);
+    }
+
+    function spinWheel() {
+      spinAngleStart = Math.random() * 10 + 10;
+      spinTime = 0;
+      spinTimeTotal = Math.random() * 3000 + 4000;
+      rotateWheel();
+    }
+
+    drawWheel();
+  </script>
+</body>
+</html>
